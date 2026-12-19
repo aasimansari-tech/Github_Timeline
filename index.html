@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub Timeline — Chronological Repository Ledger</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="page-shell">
+    <header class="site-header">
+      <div class="brand">
+        <span class="brand-badge">CHRONOLOGICAL LEDGER</span>
+        <h1>GitHub Timeline</h1>
+        <p class="subtitle">
+          Asynchronous chronological data visualization engine mapping public repository history into an employer-ready engineering portfolio.
+        </p>
+      </div>
+    </header>
+
+    <main>
+      <section class="control-panel" aria-label="Repository Query Controls">
+        <form id="timeline-form" class="query-form" novalidate>
+          <div class="form-row">
+            <div class="field-group field-username">
+              <label for="username-input">GitHub Username</label>
+              <input
+                id="username-input"
+                name="username"
+                type="text"
+                placeholder="e.g. torvalds, gaearon, octocat"
+                autocomplete="off"
+                spellcheck="false"
+                required
+              />
+            </div>
+
+            <div class="field-group field-protocol">
+              <label for="protocol-select">API Protocol</label>
+              <select id="protocol-select" name="protocol">
+                <option value="rest" selected>REST API (v3) — No Token Required</option>
+                <option value="graphql">GraphQL API (v4) — Token Required</option>
+              </select>
+            </div>
+
+            <div class="field-actions">
+              <button id="submit-btn" type="submit" class="btn-primary">
+                Generate Timeline
+              </button>
+            </div>
+          </div>
+
+          <div id="token-row" class="token-row">
+            <div class="field-group field-token">
+              <label for="token-input">
+                Personal Access Token
+                <span class="label-hint">(Required for GraphQL v4; optional for higher REST v3 rate limits)</span>
+              </label>
+              <input
+                id="token-input"
+                name="token"
+                type="password"
+                placeholder="ghp_... or github_pat_... (kept in memory only)"
+                autocomplete="off"
+              />
+            </div>
+          </div>
+        </form>
+
+        <div id="alert-banner" class="alert-banner" role="alert" hidden>
+          <div class="alert-content">
+            <strong id="alert-title"></strong>
+            <p id="alert-message"></p>
+            <p id="alert-hint" class="alert-hint"></p>
+          </div>
+        </div>
+      </section>
+
+      <section id="loading-state" class="loading-state" aria-live="polite" hidden>
+        <div class="spinner" aria-hidden="true"></div>
+        <p id="loading-text">Fetching repository history…</p>
+      </section>
+
+      <section id="results-section" class="results-section" hidden>
+        <div id="profile-summary" class="profile-summary"></div>
+
+        <section class="density-panel" aria-label="Annual Repository Density">
+          <div class="panel-header">
+            <h2>Annual Density</h2>
+            <span class="formula-pill">f(Year) &rarr; &Sigma; Repositories</span>
+          </div>
+          <div id="density-grid" class="density-grid"></div>
+        </section>
+
+        <section class="timeline-panel" aria-label="Chronological Repository Timeline">
+          <div class="panel-header">
+            <h2>Chronological History</h2>
+            <span id="timeline-meta" class="timeline-meta"></span>
+          </div>
+          <div id="timeline-container" class="timeline-container"></div>
+        </section>
+      </section>
+
+      <section id="empty-state" class="empty-state">
+        <div class="empty-card">
+          <h2>Ready to Inspect a Developer's History</h2>
+          <p>
+            Enter any valid GitHub username above to fetch public repositories, compute Unix Epoch timestamps, aggregate annual output, and render a structured chronological ledger.
+          </p>
+          <div class="quick-examples">
+            <span>Try an example:</span>
+            <button type="button" class="chip-btn" data-username="octocat">octocat</button>
+            <button type="button" class="chip-btn" data-username="torvalds">torvalds</button>
+            <button type="button" class="chip-btn" data-username="tj">tj</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./src/app.js"></script>
+</body>
+</html>

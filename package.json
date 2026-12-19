@@ -1,0 +1,19 @@
+{
+  "name": "github-timeline",
+  "version": "1.0.0",
+  "description": "Asynchronous Chronological Data Visualization Engine for GitHub public repository history",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "start": "npx --yes serve ."
+  },
+  "keywords": [
+    "github",
+    "timeline",
+    "portfolio",
+    "graphql",
+    "rest-api",
+    "visualization"
+  ],
+  "license": "MIT"
+}
