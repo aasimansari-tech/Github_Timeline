@@ -1,22 +1,62 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>GitHub Timeline — Chronological Repository Ledger</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="page-shell">
-    <header class="site-header">
-      <div class="brand">
-        <span class="brand-badge">CHRONOLOGICAL LEDGER</span>
-        <h1>GitHub Timeline</h1>
-        <p class="subtitle">
-          Asynchronous chronological data visualization engine mapping public repository history into an employer-ready engineering portfolio.
-        </p>
+  <div class="scroll-progress-bar" aria-hidden="true"></div>
+
+  <!-- 56px Frosted-Glass Sticky Header -->
+  <header class="sticky-nav">
+    <div class="nav-inner">
+      <a href="#" class="nav-brand" aria-label="GitHub Timeline Home">
+        <span class="nav-logo-dot" aria-hidden="true"></span>
+        <span class="nav-title">GitHub Timeline</span>
+        <span class="nav-eyebrow">// LEDGER</span>
+      </a>
+
+      <div class="nav-actions">
+        <span class="kbd-hint" title="Press / to focus search">
+          <kbd>/</kbd> Search
+        </span>
+        <button
+          id="print-btn"
+          type="button"
+          class="nav-pill-btn"
+          title="Print or Save as PDF"
+        >
+          Export PDF
+        </button>
+        <button
+          id="theme-toggle"
+          type="button"
+          class="nav-icon-btn"
+          aria-label="Toggle light or dark theme (Alt+N)"
+          title="Toggle theme (Alt+N)"
+        >
+          <span id="theme-icon" aria-hidden="true">&#9790;</span>
+        </button>
       </div>
-    </header>
+    </div>
+  </header>
+
+  <div class="page-shell">
+    <section class="hero-header">
+      <p class="mono-eyebrow">// ASYNCHRONOUS CHRONOLOGICAL DATA VISUALIZATION ENGINE</p>
+      <h1>Developer Repository Timeline</h1>
+      <p class="subtitle">
+        Map any developer's public GitHub history into a scannable, employer-ready chronological ledger with Unix Epoch sorting and annual output density.
+      </p>
+    </section>
 
     <main>
       <section class="control-panel" aria-label="Repository Query Controls">
@@ -24,15 +64,18 @@
           <div class="form-row">
             <div class="field-group field-username">
               <label for="username-input">GitHub Username</label>
-              <input
-                id="username-input"
-                name="username"
-                type="text"
-                placeholder="e.g. torvalds, gaearon, octocat"
-                autocomplete="off"
-                spellcheck="false"
-                required
-              />
+              <div class="input-with-kbd">
+                <input
+                  id="username-input"
+                  name="username"
+                  type="text"
+                  placeholder="e.g. torvalds, gaearon, octocat"
+                  autocomplete="off"
+                  spellcheck="false"
+                  required
+                />
+                <kbd class="input-kbd" aria-hidden="true">/</kbd>
+              </div>
             </div>
 
             <div class="field-group field-protocol">
@@ -44,23 +87,32 @@
             </div>
 
             <div class="field-actions">
+              <button
+                id="token-drawer-toggle"
+                type="button"
+                class="btn-secondary"
+                aria-expanded="false"
+                aria-controls="token-row"
+              >
+                Token
+              </button>
               <button id="submit-btn" type="submit" class="btn-primary">
-                Generate Timeline
+                Generate Timeline &rarr;
               </button>
             </div>
           </div>
 
-          <div id="token-row" class="token-row">
+          <div id="token-row" class="token-row" hidden>
             <div class="field-group field-token">
               <label for="token-input">
                 Personal Access Token
-                <span class="label-hint">(Required for GraphQL v4; optional for higher REST v3 rate limits)</span>
+                <span class="label-hint">(Required for GraphQL v4; optional for higher REST v3 rate limits — kept in memory only)</span>
               </label>
               <input
                 id="token-input"
                 name="token"
                 type="password"
-                placeholder="ghp_... or github_pat_... (kept in memory only)"
+                placeholder="ghp_... or github_pat_..."
                 autocomplete="off"
               />
             </div>
@@ -86,16 +138,31 @@
 
         <section class="density-panel" aria-label="Annual Repository Density">
           <div class="panel-header">
-            <h2>Annual Density</h2>
+            <div>
+              <span class="mono-eyebrow">// PRODUCTION METRICS</span>
+              <h2>Annual Density</h2>
+            </div>
             <span class="formula-pill">f(Year) &rarr; &Sigma; Repositories</span>
           </div>
           <div id="density-grid" class="density-grid"></div>
         </section>
 
         <section class="timeline-panel" aria-label="Chronological Repository Timeline">
-          <div class="panel-header">
-            <h2>Chronological History</h2>
-            <span id="timeline-meta" class="timeline-meta"></span>
+          <div class="panel-header timeline-toolbar">
+            <div>
+              <span class="mono-eyebrow">// REPOSITORY LEDGER</span>
+              <h2>Chronological History</h2>
+            </div>
+            <div class="toolbar-controls">
+              <input
+                id="filter-input"
+                type="search"
+                class="filter-input"
+                placeholder="Filter by repo or language…"
+                aria-label="Filter repositories by name, description, or language"
+              />
+              <span id="timeline-meta" class="timeline-meta"></span>
+            </div>
           </div>
           <div id="timeline-container" class="timeline-container"></div>
         </section>
@@ -103,12 +170,13 @@
 
       <section id="empty-state" class="empty-state">
         <div class="empty-card">
-          <h2>Ready to Inspect a Developer's History</h2>
+          <span class="mono-eyebrow">// READY TO INSPECT</span>
+          <h2>Explore a Developer's Public History</h2>
           <p>
-            Enter any valid GitHub username above to fetch public repositories, compute Unix Epoch timestamps, aggregate annual output, and render a structured chronological ledger.
+            Enter any valid GitHub username above to fetch public repositories via REST v3 or GraphQL v4, parse ISO 8601 timestamps into Unix Epoch integers, and render a structured chronological portfolio.
           </p>
           <div class="quick-examples">
-            <span>Try an example:</span>
+            <span>Quick examples:</span>
             <button type="button" class="chip-btn" data-username="octocat">octocat</button>
             <button type="button" class="chip-btn" data-username="torvalds">torvalds</button>
             <button type="button" class="chip-btn" data-username="tj">tj</button>
@@ -117,6 +185,29 @@
       </section>
     </main>
   </div>
+
+  <!-- Floating Right-Edge Utility Dock -->
+  <aside class="utility-dock" aria-label="Page Utilities">
+    <button
+      id="dock-theme-btn"
+      type="button"
+      class="dock-btn"
+      title="Toggle light/dark mode (Alt+N)"
+      aria-label="Toggle theme"
+    >
+      &#9790;
+    </button>
+    <span id="scroll-percent" class="dock-percent" title="Scroll progress">0%</span>
+    <button
+      id="back-to-top"
+      type="button"
+      class="dock-btn"
+      title="Back to top"
+      aria-label="Scroll back to top"
+    >
+      &uarr;
+    </button>
+  </aside>
 
   <script type="module" src="./src/app.js"></script>
 </body>
