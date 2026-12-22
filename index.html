@@ -209,6 +209,23 @@
     </button>
   </aside>
 
+  <script>
+    if (window.location.protocol === "file:") {
+      window.addEventListener("DOMContentLoaded", function () {
+        var banner = document.getElementById("alert-banner");
+        var title = document.getElementById("alert-title");
+        var msg = document.getElementById("alert-message");
+        var hint = document.getElementById("alert-hint");
+        if (banner && title && msg && hint) {
+          title.textContent = "Local HTTP Server Required";
+          msg.textContent = "Browsers block ES Modules when opening index.html directly via file://.";
+          hint.textContent = "Run 'npm start' (or 'npx serve .') in the project folder and open http://localhost:3000.";
+          hint.hidden = false;
+          banner.hidden = false;
+        }
+      });
+    }
+  </script>
   <script type="module" src="./src/app.js"></script>
 </body>
 </html>
