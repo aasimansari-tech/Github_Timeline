@@ -46,6 +46,7 @@ const timelineContainer = document.getElementById("timeline-container");
 const themeToggleBtn = document.getElementById("theme-toggle");
 const dockThemeBtn = document.getElementById("dock-theme-btn");
 const themeIcon = document.getElementById("theme-icon");
+const navSearchBtn = document.getElementById("nav-search-btn");
 const printBtn = document.getElementById("print-btn");
 const scrollPercentEl = document.getElementById("scroll-percent");
 const backToTopBtn = document.getElementById("back-to-top");
@@ -86,6 +87,11 @@ function toggleTheme() {
 themeToggleBtn.addEventListener("click", toggleTheme);
 dockThemeBtn.addEventListener("click", toggleTheme);
 printBtn.addEventListener("click", () => window.print());
+navSearchBtn?.addEventListener("click", () => {
+  usernameInput.scrollIntoView({ behavior: "smooth", block: "center" });
+  usernameInput.focus();
+  usernameInput.select();
+});
 
 // --- Token Drawer Toggle ---
 function setTokenDrawerOpen(isOpen) {
