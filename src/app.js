@@ -3,10 +3,17 @@ import { fetchRepositoriesRest, fetchRepositoriesGraphQL } from "./api.js";
 import {
   sortRepositoriesChronologically,
   computeAnnualDensity,
+  computeLanguageBreakdown,
+  computePortfolioStats,
   groupRepositoriesByYear,
   TimelineCache,
 } from "./timeline.js";
-import { renderProfileSummary, renderAnnualDensity, renderTimeline } from "./ui.js";
+import {
+  renderProfileSummary,
+  renderLanguageBreakdown,
+  renderAnnualDensity,
+  renderTimeline,
+} from "./ui.js";
 
 const form = document.getElementById("timeline-form");
 const usernameInput = document.getElementById("username-input");
@@ -27,7 +34,11 @@ const resultsSection = document.getElementById("results-section");
 const emptyState = document.getElementById("empty-state");
 
 const profileSummary = document.getElementById("profile-summary");
+const languagePanel = document.getElementById("language-panel");
+const languageBar = document.getElementById("language-bar");
+const languagePills = document.getElementById("language-pills");
 const densityGrid = document.getElementById("density-grid");
+const excludeForksToggle = document.getElementById("exclude-forks-toggle");
 const filterInput = document.getElementById("filter-input");
 const timelineMeta = document.getElementById("timeline-meta");
 const timelineContainer = document.getElementById("timeline-container");
@@ -41,6 +52,7 @@ const backToTopBtn = document.getElementById("back-to-top");
 
 const cache = new TimelineCache();
 let activeTimelineData = null;
+let selectedLanguage = null;
 
 // --- Theme Management (Light / Dark + Alt+N) ---
 function applyTheme(theme) {
@@ -124,6 +136,18 @@ backToTopBtn.addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 
+// --- URL State Synchronization ---
+function syncUrlParams(username, protocol) {
+  try {
+    const url = new URL(window.location.href);
+    url.searchParams.set("user", username);
+    url.searchParams.set("protocol", protocol);
+    window.history.replaceState(null, "", url.toString());
+  } catch {
+    // Ignore history API errors on restricted origins
+  }
+}
+
 // --- Alerts & Rendering ---
 function showAlert(title, message, hint = "") {
   alertTitle.textContent = title;
@@ -139,8 +163,12 @@ function hideAlert() {
 
 function clearTimelineOutput() {
   resultsSection.hidden = true;
+  languagePanel.hidden = true;
   activeTimelineData = null;
+  selectedLanguage = null;
   profileSummary.replaceChildren();
+  languageBar.replaceChildren();
+  languagePills.replaceChildren();
   densityGrid.replaceChildren();
   timelineContainer.replaceChildren();
 }
@@ -151,43 +179,79 @@ function setLoading(isLoading, message = "Fetching repository history…") {
   loadingState.hidden = !isLoading;
 }
 
-function applyTimelineFilter() {
-  if (!activeTimelineData) return;
-  const query = filterInput.value.trim().toLowerCase();
+function handleLanguageSelect(language) {
+  selectedLanguage = selectedLanguage === language ? null : language;
+  applyTimelineFilters();
+}
 
-  if (!query) {
-    timelineMeta.textContent = `${activeTimelineData.totalRepos} repos · sorted descending`;
-    renderTimeline(timelineContainer, activeTimelineData.yearGroups);
-    return;
-  }
+function applyTimelineFilters() {
+  if (!activeTimelineData) return;
+
+  const query = filterInput.value.trim().toLowerCase();
+  const excludeForks = excludeForksToggle.checked;
 
   const filteredRepos = activeTimelineData.sortedRepositories.filter((repo) => {
+    if (excludeForks && repo.isFork) return false;
+    if (selectedLanguage && repo.primaryLanguage?.name !== selectedLanguage) return false;
+    if (!query) return true;
+
     const nameMatch = repo.name?.toLowerCase().includes(query);
     const descMatch = repo.description?.toLowerCase().includes(query);
     const langMatch = repo.primaryLanguage?.name?.toLowerCase().includes(query);
     return nameMatch || descMatch || langMatch;
   });
 
-  timelineMeta.textContent = `${filteredRepos.length} of ${activeTimelineData.totalRepos} matching "${query}"`;
+  if (activeTimelineData.languageBreakdown.length > 0) {
+    renderLanguageBreakdown(
+      languageBar,
+      languagePills,
+      activeTimelineData.languageBreakdown,
+      selectedLanguage,
+      handleLanguageSelect
+    );
+  }
+
+  const isFiltered = Boolean(query || excludeForks || selectedLanguage);
+  timelineMeta.textContent = isFiltered
+    ? `${filteredRepos.length} of ${activeTimelineData.stats.totalRepos} shown`
+    : `${activeTimelineData.stats.totalRepos} repos · sorted descending`;
+
+  renderAnnualDensity(densityGrid, computeAnnualDensity(filteredRepos));
   renderTimeline(timelineContainer, groupRepositoriesByYear(filteredRepos));
 }
 
-filterInput.addEventListener("input", applyTimelineFilter);
+filterInput.addEventListener("input", applyTimelineFilters);
+excludeForksToggle.addEventListener("change", applyTimelineFilters);
 
 function renderResults(data) {
   activeTimelineData = data;
+  selectedLanguage = null;
   filterInput.value = "";
+  excludeForksToggle.checked = false;
 
   renderProfileSummary(profileSummary, {
     profile: data.profile,
-    totalRepos: data.totalRepos,
+    stats: data.stats,
     protocol: data.protocol,
     pagesFetched: data.pagesFetched,
     fromCache: data.fromCache,
   });
 
+  if (data.languageBreakdown.length > 0) {
+    languagePanel.hidden = false;
+    renderLanguageBreakdown(
+      languageBar,
+      languagePills,
+      data.languageBreakdown,
+      selectedLanguage,
+      handleLanguageSelect
+    );
+  } else {
+    languagePanel.hidden = true;
+  }
+
   renderAnnualDensity(densityGrid, data.annualDensity);
-  timelineMeta.textContent = `${data.totalRepos} repos · sorted descending`;
+  timelineMeta.textContent = `${data.stats.totalRepos} repos · sorted descending`;
   renderTimeline(timelineContainer, data.yearGroups);
   resultsSection.hidden = false;
   updateScrollProgress();
@@ -207,6 +271,7 @@ async function handleTimelineRequest(rawUsername, protocol, token) {
 
   const { username } = validation;
   emptyState.hidden = true;
+  syncUrlParams(username, protocol);
 
   const cached = cache.get(protocol, username);
   if (cached) {
@@ -224,14 +289,17 @@ async function handleTimelineRequest(rawUsername, protocol, token) {
 
     const sortedRepositories = sortRepositoriesChronologically(rawResult.repositories);
     const annualDensity = computeAnnualDensity(sortedRepositories);
+    const languageBreakdown = computeLanguageBreakdown(sortedRepositories);
+    const stats = computePortfolioStats(sortedRepositories);
     const yearGroups = groupRepositoriesByYear(sortedRepositories);
 
     const processed = {
       protocol: rawResult.protocol,
       profile: rawResult.profile,
       pagesFetched: rawResult.pagesFetched,
-      totalRepos: sortedRepositories.length,
+      stats,
       sortedRepositories,
+      languageBreakdown,
       annualDensity,
       yearGroups,
     };
@@ -262,3 +330,26 @@ document.querySelectorAll(".chip-btn").forEach((btn) => {
     handleTimelineRequest(exampleUser, protocolSelect.value, tokenInput.value);
   });
 });
+
+// Auto-load from ?user= query parameter on initial visit
+(function initFromQueryParams() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const userParam = params.get("user");
+    const protocolParam = params.get("protocol");
+    if (protocolParam === "rest" || protocolParam === "graphql") {
+      protocolSelect.value = protocolParam;
+      if (protocolParam === "graphql") {
+        setTokenDrawerOpen(true);
+      }
+    }
+    if (userParam && protocolSelect.value === "rest") {
+      usernameInput.value = userParam;
+      handleTimelineRequest(userParam, "rest", "");
+    } else if (userParam) {
+      usernameInput.value = userParam;
+    }
+  } catch {
+    // Ignore URL parsing errors
+  }
+})();

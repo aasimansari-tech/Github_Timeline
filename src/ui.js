@@ -16,12 +16,18 @@ function createEl(tag, { className = "", text = "" } = {}) {
 }
 
 /**
- * Renders the developer profile summary header.
+ * Renders the developer profile summary header with KPI stats and a share button.
  *
  * @param {HTMLElement} container
- * @param {{ profile: object, totalRepos: number, protocol: string, pagesFetched: number, fromCache: boolean }} data
+ * @param {{
+ *   profile: object,
+ *   stats: { totalRepos: number, originalRepos: number, totalStars: number, totalForks: number, activeYears: number },
+ *   protocol: string,
+ *   pagesFetched: number,
+ *   fromCache: boolean
+ * }} data
  */
-export function renderProfileSummary(container, { profile, totalRepos, protocol, pagesFetched, fromCache }) {
+export function renderProfileSummary(container, { profile, stats, protocol, pagesFetched, fromCache }) {
   const fragment = document.createDocumentFragment();
 
   const identity = createEl("div", { className: "profile-identity" });
@@ -50,18 +56,79 @@ export function renderProfileSummary(container, { profile, totalRepos, protocol,
   info.append(title, link);
   identity.appendChild(info);
 
-  const stats = createEl("div", { className: "profile-stats" });
-  stats.append(
-    createEl("span", { className: "stat-pill", text: `${totalRepos} public repos` }),
-    createEl("span", { className: "stat-pill", text: `Protocol: ${protocol.toUpperCase()}` }),
+  const statsRow = createEl("div", { className: "profile-stats" });
+  statsRow.append(
+    createEl("span", { className: "stat-pill", text: `${stats.totalRepos} repos (${stats.originalRepos} original)` }),
+    createEl("span", { className: "stat-pill", text: `${stats.totalStars} stars` }),
+    createEl("span", { className: "stat-pill", text: `${stats.activeYears} active yrs` }),
     createEl("span", {
       className: "stat-pill",
-      text: fromCache ? "Source: Cache" : `Pages fetched: ${pagesFetched}`,
+      text: `${protocol.toUpperCase()} · ${fromCache ? "Cached" : `${pagesFetched}p`}`,
     })
   );
 
-  fragment.append(identity, stats);
+  const shareBtn = createEl("button", { className: "share-btn", text: "Copy Share Link" });
+  shareBtn.type = "button";
+  shareBtn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      shareBtn.textContent = "Copied!";
+      setTimeout(() => {
+        shareBtn.textContent = "Copy Share Link";
+      }, 1800);
+    } catch {
+      shareBtn.textContent = "Copy from URL bar";
+    }
+  });
+  statsRow.appendChild(shareBtn);
+
+  fragment.append(identity, statsRow);
   container.replaceChildren(fragment);
+}
+
+/**
+ * Renders the stacked primary language bar and clickable filter pills.
+ *
+ * @param {HTMLElement} barContainer
+ * @param {HTMLElement} pillsContainer
+ * @param {Array<{ language: string, count: number, percentage: number, color: string }>} breakdown
+ * @param {string | null} activeLanguage
+ * @param {(language: string) => void} onSelectLanguage
+ */
+export function renderLanguageBreakdown(
+  barContainer,
+  pillsContainer,
+  breakdown,
+  activeLanguage,
+  onSelectLanguage
+) {
+  const barFrag = document.createDocumentFragment();
+  const pillsFrag = document.createDocumentFragment();
+
+  for (const item of breakdown) {
+    const seg = createEl("div", { className: "language-segment" });
+    seg.style.width = `${item.percentage}%`;
+    seg.style.backgroundColor = item.color;
+    seg.title = `${item.language}: ${item.percentage}% (${item.count})`;
+    if (activeLanguage && activeLanguage !== item.language) {
+      seg.style.opacity = "0.28";
+    }
+    barFrag.appendChild(seg);
+
+    const pill = createEl("button", {
+      className: activeLanguage === item.language ? "lang-filter-pill is-active" : "lang-filter-pill",
+    });
+    pill.type = "button";
+    pill.addEventListener("click", () => onSelectLanguage(item.language));
+
+    const dot = createEl("span", { className: "lang-dot" });
+    dot.style.backgroundColor = item.color;
+    pill.append(dot, document.createTextNode(`${item.language} ${item.percentage}%`));
+    pillsFrag.appendChild(pill);
+  }
+
+  barContainer.replaceChildren(barFrag);
+  pillsContainer.replaceChildren(pillsFrag);
 }
 
 /**
@@ -112,7 +179,7 @@ export function renderTimeline(container, yearGroups) {
   if (yearGroups.length === 0) {
     const empty = createEl("p", {
       className: "repo-description is-empty",
-      text: "This user has no public repositories to display.",
+      text: "No repositories match the current filter.",
     });
     container.replaceChildren(empty);
     return;
@@ -140,10 +207,17 @@ export function renderTimeline(container, yearGroups) {
       const card = createEl("article", { className: "repo-card" });
 
       const header = createEl("div", { className: "repo-card-header" });
+      const titleWrap = createEl("div", { className: "repo-title-wrap" });
       const titleLink = createEl("a", { className: "repo-title", text: repo.name });
       titleLink.href = repo.url;
       titleLink.target = "_blank";
       titleLink.rel = "noopener noreferrer";
+      titleWrap.appendChild(titleLink);
+
+      if (repo.isFork) {
+        titleWrap.appendChild(document.createTextNode(" "));
+        titleWrap.appendChild(createEl("span", { className: "fork-badge", text: "Fork" }));
+      }
 
       const dateEl = createEl("time", {
         className: "repo-date",
@@ -154,7 +228,7 @@ export function renderTimeline(container, yearGroups) {
         dateEl.title = `ISO: ${repo.createdAt} | Epoch: ${repo.createdAtEpoch}`;
       }
 
-      header.append(titleLink, dateEl);
+      header.append(titleWrap, dateEl);
 
       const desc = createEl("p", {
         className: repo.description ? "repo-description" : "repo-description is-empty",

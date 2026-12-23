@@ -6,6 +6,8 @@ import {
   parseIsoToUnixEpoch,
   sortRepositoriesChronologically,
   computeAnnualDensity,
+  computeLanguageBreakdown,
+  computePortfolioStats,
   groupRepositoriesByYear,
   TimelineCache,
 } from "../src/timeline.js";
@@ -82,6 +84,50 @@ describe("Chronological sorting and Annual Density aggregation", () => {
     assert.deepEqual(cache.get("rest", "octocat"), { totalRepos: 5 });
     cache.clear();
     assert.equal(cache.get("rest", "octocat"), null);
+  });
+
+  it("computes language breakdown and portfolio KPI stats", () => {
+    const repos = sortRepositoriesChronologically([
+      {
+        name: "a",
+        createdAt: "2024-01-01T00:00:00Z",
+        isFork: false,
+        stargazerCount: 12,
+        forkCount: 3,
+        primaryLanguage: { name: "TypeScript", color: "#3178c6" },
+      },
+      {
+        name: "b",
+        createdAt: "2024-06-01T00:00:00Z",
+        isFork: true,
+        stargazerCount: 4,
+        forkCount: 1,
+        primaryLanguage: { name: "TypeScript", color: "#3178c6" },
+      },
+      {
+        name: "c",
+        createdAt: "2023-05-01T00:00:00Z",
+        isFork: false,
+        stargazerCount: 8,
+        forkCount: 2,
+        primaryLanguage: { name: "Python", color: null },
+      },
+    ]);
+
+    const breakdown = computeLanguageBreakdown(repos);
+    assert.equal(breakdown.length, 2);
+    assert.equal(breakdown[0].language, "TypeScript");
+    assert.equal(breakdown[0].count, 2);
+    assert.equal(breakdown[0].percentage, 66.7);
+
+    const stats = computePortfolioStats(repos);
+    assert.deepEqual(stats, {
+      totalRepos: 3,
+      originalRepos: 2,
+      totalStars: 24,
+      totalForks: 6,
+      activeYears: 2,
+    });
   });
 });
 

@@ -21,7 +21,7 @@
       <a href="#" class="nav-brand" aria-label="GitHub Timeline Home">
         <span class="nav-logo-dot" aria-hidden="true"></span>
         <span class="nav-title">GitHub Timeline</span>
-        <span class="nav-eyebrow">// LEDGER</span>
+        <span class="nav-eyebrow">LEDGER</span>
       </a>
 
       <div class="nav-actions">
@@ -51,7 +51,7 @@
 
   <div class="page-shell">
     <section class="hero-header">
-      <p class="mono-eyebrow">// ASYNCHRONOUS CHRONOLOGICAL DATA VISUALIZATION ENGINE</p>
+      <p class="mono-eyebrow">ASYNCHRONOUS CHRONOLOGICAL DATA VISUALIZATION ENGINE</p>
       <h1>Developer Repository Timeline</h1>
       <p class="subtitle">
         Map any developer's public GitHub history into a scannable, employer-ready chronological ledger with Unix Epoch sorting and annual output density.
@@ -128,18 +128,36 @@
         </div>
       </section>
 
+      <!-- Skeleton Shimmer Loading State -->
       <section id="loading-state" class="loading-state" aria-live="polite" hidden>
-        <div class="spinner" aria-hidden="true"></div>
-        <p id="loading-text">Fetching repository history…</p>
+        <p id="loading-text" class="loading-caption">Fetching repository history…</p>
+        <div class="skeleton-profile skeleton-box" aria-hidden="true"></div>
+        <div class="skeleton-stack" aria-hidden="true">
+          <div class="skeleton-card skeleton-box"></div>
+          <div class="skeleton-card skeleton-box"></div>
+          <div class="skeleton-card skeleton-box"></div>
+        </div>
       </section>
 
       <section id="results-section" class="results-section" hidden>
         <div id="profile-summary" class="profile-summary"></div>
 
+        <section id="language-panel" class="language-panel" aria-label="Primary Language Breakdown" hidden>
+          <div class="panel-header">
+            <div>
+              <span class="mono-eyebrow">TECH STACK</span>
+              <h2>Language Distribution</h2>
+            </div>
+            <span class="formula-pill">Click a language to filter</span>
+          </div>
+          <div id="language-bar" class="language-bar" aria-hidden="true"></div>
+          <div id="language-pills" class="language-pills"></div>
+        </section>
+
         <section class="density-panel" aria-label="Annual Repository Density">
           <div class="panel-header">
             <div>
-              <span class="mono-eyebrow">// PRODUCTION METRICS</span>
+              <span class="mono-eyebrow">PRODUCTION METRICS</span>
               <h2>Annual Density</h2>
             </div>
             <span class="formula-pill">f(Year) &rarr; &Sigma; Repositories</span>
@@ -150,10 +168,14 @@
         <section class="timeline-panel" aria-label="Chronological Repository Timeline">
           <div class="panel-header timeline-toolbar">
             <div>
-              <span class="mono-eyebrow">// REPOSITORY LEDGER</span>
+              <span class="mono-eyebrow">REPOSITORY LEDGER</span>
               <h2>Chronological History</h2>
             </div>
             <div class="toolbar-controls">
+              <label class="toggle-pill" title="Hide forked repositories">
+                <input id="exclude-forks-toggle" type="checkbox" />
+                <span>Original only</span>
+              </label>
               <input
                 id="filter-input"
                 type="search"
@@ -170,7 +192,7 @@
 
       <section id="empty-state" class="empty-state">
         <div class="empty-card">
-          <span class="mono-eyebrow">// READY TO INSPECT</span>
+          <span class="mono-eyebrow">READY TO INSPECT</span>
           <h2>Explore a Developer's Public History</h2>
           <p>
             Enter any valid GitHub username above to fetch public repositories via REST v3 or GraphQL v4, parse ISO 8601 timestamps into Unix Epoch integers, and render a structured chronological portfolio.

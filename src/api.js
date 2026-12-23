@@ -37,6 +37,7 @@ const GRAPHQL_REPOS_QUERY = `
           createdAt
           description
           url
+          isFork
           stargazerCount
           forkCount
           primaryLanguage {
@@ -192,6 +193,7 @@ export async function fetchRepositoriesRest(username, options = {}) {
           description: repo.description ?? "",
           primaryLanguage: repo.language ? { name: repo.language, color: null } : null,
           url: repo.html_url,
+          isFork: Boolean(repo.fork),
           stargazerCount: repo.stargazers_count ?? 0,
           forkCount: repo.forks_count ?? 0,
         });
@@ -321,6 +323,7 @@ export async function fetchRepositoriesGraphQL(username, token, options = {}) {
         description: node.description ?? "",
         primaryLanguage: node.primaryLanguage ?? null,
         url: node.url,
+        isFork: Boolean(node.isFork),
         stargazerCount: node.stargazerCount ?? 0,
         forkCount: node.forkCount ?? 0,
       });
